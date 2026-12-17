@@ -1,0 +1,91 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Usuario {
+  id               Int       @id @default(autoincrement())
+  nome             String
+  email            String    @unique
+  senha            String
+  perfil           String    @default("morador")
+  microareaId      Int?
+  resetToken       String?
+  resetTokenExpiry DateTime?
+  createdAt        DateTime  @default(now())
+
+  microarea    Microarea?      @relation(fields: [microareaId], references: [id], onDelete: SetNull)
+  denuncias    Denuncia[]
+  visitas      VisitaTecnica[]
+  notificacoes Notificacao[]
+}
+
+model Microarea {
+  id               Int      @id @default(autoincrement())
+  nome             String
+  bairroPrincipal  String
+  descricaoLimites String?
+  dataCriacao      DateTime @default(now())
+
+  usuarios  Usuario[]
+  denuncias Denuncia[]
+}
+
+model CategoriaFoco {
+  id          Int      @id @default(autoincrement())
+  nome        String   @unique
+  descricao   String?
+  nivelRisco  String   @default("Medio")
+  createdAt   DateTime @default(now())
+
+  denuncias Denuncia[]
+}
+
+model Denuncia {
+  id          Int      @id @default(autoincrement())
+  usuarioId   Int
+  microareaId Int?
+  categoriaId Int?
+  descricao   String
+  foto        String?
+  latitude    Float
+  longitude   Float
+  endereco    String?
+  status      String   @default("Pendente")
+  dataEnvio   DateTime @default(now())
+
+  usuario      Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  microarea    Microarea?      @relation(fields: [microareaId], references: [id], onDelete: SetNull)
+  categoria    CategoriaFoco?  @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+  visitas      VisitaTecnica[]
+  notificacoes Notificacao[]
+}
+
+model VisitaTecnica {
+  id            Int      @id @default(autoincrement())
+  denunciaId    Int
+  agenteId      Int
+  relatorio     String
+  focoEliminado Boolean  @default(false)
+  dataVisita    DateTime @default(now())
+
+  denuncia Denuncia @relation(fields: [denunciaId], references: [id], onDelete: Cascade)
+  agente   Usuario  @relation(fields: [agenteId], references: [id], onDelete: Cascade)
+}
+
+model Notificacao {
+  id         Int      @id @default(autoincrement())
+  usuarioId  Int
+  denunciaId Int?
+  titulo     String
+  mensagem   String
+  lida       Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  usuario  Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  denuncia Denuncia? @relation(fields: [denunciaId], references: [id], onDelete: SetNull)
+}
